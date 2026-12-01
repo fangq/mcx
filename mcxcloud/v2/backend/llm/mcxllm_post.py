@@ -1,4 +1,4 @@
-# Modified to process gpt 4o outputs:
+# MCXLLM post-processing: turns the JSON in the model's answer into an MCX input document.
 # 1. change the order
 # 2. Shape output is a list
 import json

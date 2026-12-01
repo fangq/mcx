@@ -9,7 +9,7 @@ request (src/llm.js) and speaks a JSON envelope over stdin/stdout:
     out:  {"ok": true,  "doc": {...}, "elapsed": 6.4, "backend": "...", "model": "..."}
           {"ok": false, "error": "...", "raw": "..."}
 
-MCXLLM itself is the two files next to this one (LLMMCX_gpt4o.py, LLMJson_post_gpt4o.py);
+MCXLLM itself is the two files next to this one (mcxllm_inference.py, mcxllm_post.py);
 LLM_MCX_DIR, if set, points at another copy to use instead. Selecting a backend rebinds
 module globals that `LLMMCX` resolves at call time (`client`, `get_completion`), so MCXLLM
 needs no backend-specific edits:
@@ -139,20 +139,21 @@ def main():
     mcx_dir = os.environ.get("LLM_MCX_DIR") or os.path.dirname(
         os.path.abspath(__file__)
     )
-    if not os.path.isfile(os.path.join(mcx_dir, "LLMMCX_gpt4o.py")):
-        emit(False, error="no LLMMCX_gpt4o.py in LLM_MCX_DIR=%r" % mcx_dir)
+    if not os.path.isfile(os.path.join(mcx_dir, "mcxllm_inference.py")):
+        emit(False, error="no mcxllm_inference.py in LLM_MCX_DIR=%r" % mcx_dir)
         return 1
     sys.path.insert(0, mcx_dir)
 
     started = time.time()
     try:
         with contextlib.redirect_stdout(sys.stderr):
-            # LLMMCX_gpt4o builds `client = OpenAI()` at import time, which raises without
-            # OPENAI_API_KEY. That client is replaced below before any call is made, so a
-            # placeholder is enough to get through the import — it never reaches OpenAI.
+            # mcxllm_inference builds `client = OpenAI()` at import time, which raises
+            # without OPENAI_API_KEY. That client is replaced below before any call is
+            # made, so a placeholder is enough to get through the import — it never
+            # reaches OpenAI.
             os.environ["OPENAI_API_KEY"] = "placeholder-replaced-before-use"
-            # LLMMCX_gpt4o itself imports LLMJson_post_gpt4o from the same directory.
-            import LLMMCX_gpt4o as mcxllm
+            # mcxllm_inference itself imports mcxllm_post from the same directory.
+            import mcxllm_inference as mcxllm
             from openai import OpenAI
 
             if backend == "ollama":
@@ -184,7 +185,8 @@ def main():
     meta = {"elapsed": elapsed, "backend": backend, "model": model}
 
     # LLMMCX returns a JSON string on success, or the literal string "Error: ..." when its
-    # own post-processing raised (see the except branch at the bottom of LLMMCX_gpt4o.py).
+    # own post-processing raised (see the except branch at the bottom of
+    # mcxllm_inference.py).
     if not isinstance(result, str):
         emit(
             False,

@@ -1,4 +1,4 @@
-# Python packages for MCXLLM (LLMMCX_gpt4o.py + LLMJson_post_gpt4o.py) and mcxllm_bridge.py.
+# Python packages for MCXLLM (mcxllm_inference.py + mcxllm_post.py) and mcxllm_bridge.py.
 # Install into a dedicated environment and point LLM_PYTHON (backend/.env) at its python:
 #   python3 -m venv /opt/mcxllm-venv
 #   /opt/mcxllm-venv/bin/pip install -r backend/llm/requirements.txt

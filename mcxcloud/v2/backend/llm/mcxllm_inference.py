@@ -1,5 +1,5 @@
 # MCXLLM: natural-language prompt -> MCX input JSON (pydantic schema + langchain prompt,
-# post-processed by LLMJson_post_gpt4o.py). Method: F.-Y. Yen, Y. Liu, and Q. Fang,
+# post-processed by mcxllm_post.py). Method: F.-Y. Yen, Y. Liu, and Q. Fang,
 # J. Biomed. Opt. 31(11), 115003 (2026), doi:10.1117/1.JBO.31.11.115003. Called by
 # mcxllm_bridge.py, which swaps in the model backend at run time; this file is otherwise
 # the code evaluated in the paper.
@@ -10,7 +10,7 @@ from langchain.output_parsers import PydanticOutputParser
 from langchain.prompts import PromptTemplate
 from openai import OpenAI
 
-from LLMJson_post_gpt4o import parse_and_modify_json
+from mcxllm_post import parse_and_modify_json
 
 from enum import Enum
 from pydantic import BaseModel, conlist, field_validator, Field

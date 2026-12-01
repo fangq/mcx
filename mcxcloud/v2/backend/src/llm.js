@@ -11,7 +11,7 @@ const MAX_ERR = 8 * 1024; // keep the stderr tail for diagnostics, not the whole
 /**
  * Fields the v2 schema marks required that MCXLLM's post-processor never emits.
  *
- * `reorder_keys()` in LLMJson_post_gpt4o.py rebuilds the document with a fixed key set
+ * `reorder_keys()` in mcxllm_post.py rebuilds the document with a fixed key set
  * that predates this schema, so every generated doc is missing these two. Without the
  * fill the editor reports the input as invalid and Run refuses to submit it. Both carry
  * `default: true` in the schema, so supplying that default is exactly what the form would
