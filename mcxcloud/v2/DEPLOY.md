@@ -141,7 +141,7 @@ API-only replicas with `RUN_SCHEDULER=0` and a single node with the scheduler en
 
 The **LLM** tab turns a plain-language description into an MCX input document. Conversion
 runs server-side via MCXLLM (an LLM + a pydantic/langchain post-processor), in
-`backend/llm/`: `LLMMCX_gpt4o.py` and `LLMJson_post_gpt4o.py` are MCXLLM itself, and
+`backend/llm/`: `mcxllm_inference.py` and `mcxllm_post.py` are MCXLLM itself, and
 `mcxllm_bridge.py` connects it to the API. The API spawns one bridge process per request
 (~2 s for the langchain import, plus the model call). The method is described in F.-Y. Yen,
 Y. Liu, and Q. Fang,
@@ -161,7 +161,7 @@ python3 -m venv /opt/mcxllm-venv
 LLM_ENABLED=1
 LLM_PYTHON=/opt/mcxllm-venv/bin/python   # the environment above
 LLM_MIN_GAP_MS=10000                     # each call costs money or a GPU slot
-# LLM_MCX_DIR=/path/to/other/copy        # optional: use another LLMMCX_gpt4o.py than backend/llm/'s
+# LLM_MCX_DIR=/path/to/other/copy        # optional: another copy of mcxllm_inference.py
 
 # self-hosted backend — the FULL OpenAI-style chat URL of an ollama server or proxy
 LLM_OLLAMA_URL=https://neurojson.io/api/v1/ollama-public/chat
