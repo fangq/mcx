@@ -45,6 +45,10 @@ set(MCX_COMMON_SOURCES
 if(MSVC)
     set_source_files_properties(jdai/jdai_impl.cpp PROPERTIES COMPILE_OPTIONS /bigobj)
 endif()
+# jdai is C++11; compilers that default to C++98 (Apple clang on some macOS versions) are told so
+if(NOT MSVC)
+    set_source_files_properties(jdai/jdai_impl.cpp mcx_jdata.cpp mcx_shapes.cpp PROPERTIES COMPILE_FLAGS -std=c++11)
+endif()
 
 # mcxlab and pmcx (MCX_CONTAINER) read no files: they use jdai's JSON reader only (shapes,
 # translations), and the linker drops the rest of jdai (MSVC does so by default, /OPT:REF)
