@@ -111,7 +111,7 @@ ifeq ($(findstring _NT-,$(PLATFORM)), _NT-)
   CPPOPT+=$(NVCCOMP)
   ZLIBFLAG:=
   USERLINKOPT:=${LIBRARIES} $(ZLIBFLAG)
-  BIGOBJ=-Xcompiler /bigobj
+  BIGOBJ=-Xcompiler -bigobj   # not /bigobj: MSYS would turn it into a path
   MEXLINKLIBS="\$$LINKLIBS"
   export CC CXX
 else ifeq ($(findstring Darwin,$(PLATFORM)), Darwin)
@@ -338,6 +338,10 @@ jdai/jdai_impl$(OBJSUFFIX): jdai/jdai.hpp
 # optimized as the bundled zmat was (the other host files are built without -O)
 jdai/jdai_impl$(OBJSUFFIX) mcx_jdata$(OBJSUFFIX): CPPOPT+=-O3
 jdai/jdai_impl$(OBJSUFFIX): CPPOPT+=$(BIGOBJ)
+# jdai is C++11; compilers that default to C++98 (Apple clang on some macOS versions) are told so
+ifneq ($(findstring _NT-,$(PLATFORM)), _NT-)
+jdai/jdai_impl$(OBJSUFFIX) mcx_jdata$(OBJSUFFIX) mcx_shapes$(OBJSUFFIX): CPPOPT+=-std=c++11
+endif
 
 mcx_bench$(OBJSUFFIX): mcx_bench.c
 	$(GCC) $(CFLAGS) $(CPPFLAGS) $(INCLUDEDIRS) -c -o mcx_bench$(OBJSUFFIX)  $<
