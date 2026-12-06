@@ -28,13 +28,13 @@ Arrays are JSON lists or, after jdai decoding, typed N-D arrays; both are read b
 #include <cstring>
 #include <cstdio>
 #include <string>
-#include <strings.h>
 
 #include "jdai/jdai.hpp"
 
 #ifdef _WIN32
-    #define mcx_strcasecmp _stricmp
+    #define mcx_strcasecmp _stricmp    /* <string.h>; MSVC has no <strings.h> */
 #else
+    #include <strings.h>
     #define mcx_strcasecmp strcasecmp
 #endif
 
