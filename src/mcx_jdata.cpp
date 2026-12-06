@@ -489,6 +489,8 @@ neurojson::SaveOptions mcx_saveopt(Config* cfg, bool isbjd, bool isvolume) {
     o.json.nonfinite = jdai::JsonWriteOptions::NonFiniteJData;
     o.json.final_newline = true;
     o.binary.align = (size_t)cfg->bjalign;
+    /* lists of objects (Info.Media) as plain BJData: older readers, such as jsonlab 2.9.8, have no SoA records */
+    o.binary.soa = jdai::WriteOptions::SoAOff;
 
     if (isvolume) {
         if (cfg->zipchunkndim < 0) {
