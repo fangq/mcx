@@ -1209,7 +1209,7 @@ void parse_config(const py::dict& user_cfg, Config& mcx_config) {
             throw py::value_error("Unsupported language");
         }
 
-        mcx_lang = cJSON_Parse(translations[idx]);
+        mcx_setlang(translations[idx]);
     }
 
     // Output arguments parsing

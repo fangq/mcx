@@ -30,15 +30,35 @@ set(MCX_GPU_SOURCES mcx_core.cu)
 # Common sources (C/C++)
 set(MCX_COMMON_SOURCES
     mcx_utils.c
-    mcx_shapes.c
+    mcx_shapes.cpp
     mcx_bench.c
     mcx_lang.c
     mcx_mie.cpp
     mcx_tictoc.c
     mcx_neurojson.cpp
-    cjson/cJSON.c
-    ubj/ubjw.c
+    mcx_jdata.cpp
+    jdai/jdai_impl.cpp
 )
+
+# jdai (jdai/jdai.hpp, one header): JSON, BJData and JData; its implementation, compiled once in
+# jdai/jdai_impl.cpp, needs /bigobj with MSVC
+if(MSVC)
+    set_source_files_properties(jdai/jdai_impl.cpp PROPERTIES COMPILE_OPTIONS /bigobj)
+endif()
+
+# mcxlab and pmcx (MCX_CONTAINER) read no files: they use jdai's JSON reader only (shapes,
+# translations), and the linker drops the rest of jdai (MSVC does so by default, /OPT:REF)
+function(mcx_drop_unused target)
+    target_compile_definitions(${target} PRIVATE JDAI_API= LZ4LIB_VISIBILITY=)  # jdai's (and LZ4's) C functions are not exported
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections -fdata-sections -fvisibility=hidden>)
+        if(APPLE)
+            set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-dead_strip")
+        else()
+            set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--gc-sections")
+        endif()
+    endif()
+endfunction()
 
 if(USE_HIP)
     cmake_minimum_required(VERSION 3.21)
@@ -68,7 +88,7 @@ endif()
 
 find_package(OpenMP REQUIRED)
 
-add_subdirectory(zmat)
+find_package(Threads REQUIRED)
 
 if(BUILD_PYTHON)
     add_subdirectory(pybind11)
@@ -90,11 +110,6 @@ endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../lib)
 
-# Add include directories
-include_directories(cjson ubj zmat zmat/easylzma zmat/easylzma/lzma)
-
-# Add link directories
-link_directories(zmat)
 
 if(USE_HIP)
     # Create GPU object library (HIP sources only)
@@ -116,12 +131,13 @@ if(USE_HIP)
         set_target_properties(mcx-exe PROPERTIES
             ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/implibs")
     endif()
-    target_link_libraries(mcx-exe mcx OpenMP::OpenMP_CXX zmat)
+    target_link_libraries(mcx-exe mcx OpenMP::OpenMP_CXX Threads::Threads)
 
     if(BUILD_PYTHON)
         add_library(_pmcx MODULE ${MCX_COMMON_SOURCES} $<TARGET_OBJECTS:mcx_gpu> pmcx.cpp)
         target_compile_definitions(_pmcx PUBLIC MCX_CONTAINER PYBIND11_VERSION_MAJOR)
-        target_link_libraries(_pmcx hip::host OpenMP::OpenMP_CXX pybind11::module pybind11::lto pybind11::windows_extras zmat)
+        target_link_libraries(_pmcx hip::host OpenMP::OpenMP_CXX pybind11::module pybind11::lto pybind11::windows_extras Threads::Threads)
+        mcx_drop_unused(_pmcx)
         pybind11_extension(_pmcx)
         pybind11_strip(_pmcx)
         set_target_properties(_pmcx PROPERTIES CXX_VISIBILITY_PRESET "hidden")
@@ -130,6 +146,7 @@ if(USE_HIP)
     if(BUILD_MEX AND Matlab_FOUND)
         add_library(mcx-matlab STATIC ${MCX_COMMON_SOURCES} $<TARGET_OBJECTS:mcx_gpu>)
         target_compile_definitions(mcx-matlab PUBLIC MCX_CONTAINER MATLAB_MEX_FILE)
+        mcx_drop_unused(mcx-matlab)
         target_link_libraries(mcx-matlab hip::host)
 
         if(${CMAKE_VERSION} VERSION_LESS "3.24.0")
@@ -175,8 +192,8 @@ else()
         mcx_mie.h
         mcx_tictoc.h
         mcx_neurojson.h
-        cjson/cJSON.h
-        ubj/ubj.h
+        mcx_jdata.hpp
+        jdai/jdai.hpp
     )
 
     # Add all project units
@@ -185,7 +202,7 @@ else()
     set_target_properties(mcx-exe PROPERTIES OUTPUT_NAME mcx)
 
     # Link options
-    target_link_libraries(mcx-exe mcx OpenMP::OpenMP_CXX zmat)
+    target_link_libraries(mcx-exe mcx OpenMP::OpenMP_CXX Threads::Threads)
 
     if(BUILD_PYTHON)
         cuda_add_library(_pmcx MODULE
@@ -198,11 +215,12 @@ else()
             mcx_lang.h
             mcx_mie.h
             mcx_tictoc.h
-            cjson/cJSON.h
+            mcx_jdata.hpp
             pmcx.cpp
         )
         target_compile_definitions(_pmcx PUBLIC MCX_CONTAINER PYBIND11_VERSION_MAJOR)
-        target_link_libraries(_pmcx OpenMP::OpenMP_CXX pybind11::module pybind11::lto pybind11::windows_extras zmat)
+        target_link_libraries(_pmcx OpenMP::OpenMP_CXX pybind11::module pybind11::lto pybind11::windows_extras Threads::Threads)
+        mcx_drop_unused(_pmcx)
         pybind11_extension(_pmcx)
         pybind11_strip(_pmcx)
         set_target_properties(_pmcx PROPERTIES CXX_VISIBILITY_PRESET "hidden" CUDA_VISIBILITY_PRESET "hidden")
@@ -220,10 +238,11 @@ else()
             mcx_lang.h
             mcx_mie.h
             mcx_tictoc.h
-            cjson/cJSON.h
+            mcx_jdata.hpp
         )
 
         target_compile_definitions(mcx-matlab PUBLIC MCX_CONTAINER MATLAB_MEX_FILE)
+        mcx_drop_unused(mcx-matlab)
 
         if(${CMAKE_VERSION} VERSION_LESS "3.24.0")
             matlab_add_mex(

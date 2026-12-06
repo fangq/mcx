@@ -62,7 +62,7 @@ temp=`"$MCX" --bench cube60 --dumpjson | sed -e 's/\n/|/g' | grep -o -E '"DoMism
 if [ "$temp" -ne "14" ]; then echo "fail to verify default options "; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test exporting builtin volume with gzip compression ... "
-temp=`"$MCX" --bench colin27 --dumpjson - --zip gzip | grep -o -E '"_ArrayZipData_":\s*"H4sIAAAAAAAA/\+z'`
+temp=`"$MCX" --bench colin27 --dumpjson - --zip gzip | tr -d '\n' | grep -o -E '"_ArrayZipType_":\s*"gzip",\s*"_ArrayZipData_":\s*"H4sI'`
 if [ -z "$temp" ]; then echo "fail to set gzip compression for volume exporting"; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test json input modifier --json ... "
@@ -137,7 +137,7 @@ temp=`"$MCX" --bench skinvessel -S 0 -n 1e5 $PARAM | grep -o -E 'absorbed:.*39\.
 if [ -z "$temp" ]; then echo "fail to run skinvessel benchmark"; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test saving photon seeds ... "
-temp=`"$MCX" --bench cube60 -q 1 -F jnii -S 0 $PARAM | grep -o -E 'after encoding: 13[0-9]\.[0-9]+%'`
+temp=`"$MCX" --bench cube60 -q 1 -F jnii -S 0 -s seedtest $PARAM > /dev/null 2>&1 && tr -d '\n\t ' < seedtest_detp.jdt | grep -o -E '"seed":\{"_ArrayType_":"uint8","_ArraySize_":\[[0-9]+,[0-9]+\]'`
 if [ -z "$temp" ]; then echo "fail to save photon seeds"; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test photon replay flag -E ... "
@@ -227,7 +227,7 @@ temp=`"$MCX" --bench spherebox -S 0 $PARAM | grep -o -E 'absorbed:.*1[01]\.[0-9]
 if [ -z "$temp" ]; then echo "fail to run spherebox benchmark"; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test save detect photon data flag -w ... "
-temp=`"$MCX" --bench cube60 -w dspxvw -F jnii -S 0 $PARAM | grep -o -E 'compressing data \[zlib\]' | uniq -c | grep '^\s*6\s*compressing'`
+temp=`"$MCX" --bench cube60 -w dspxvw -F jnii -S 0 -s wtest $PARAM > /dev/null 2>&1 && grep -o -E '"(detid|nscat|ppath|p|v|w0)":' wtest_detp.jdt | sort -u | wc -l | grep '^\s*6$'`
 if [ -z "$temp" ]; then echo "fail to save detected photon data using -w flag"; fail=$((fail+1)); else echo "ok"; fi
 
 echo "test progress bar -D P ... "

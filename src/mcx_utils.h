@@ -37,7 +37,6 @@
 
 #include <stdio.h>
 #include "mcx_vector_types.h"
-#include "cjson/cJSON.h"
 #include "float.h"
 #include "nifti1.h"
 
@@ -66,6 +65,8 @@
 
 typedef unsigned int   uint;                             /**< use uint for unsigned int */
 typedef unsigned short ushort;                           /**< use ushort for unsigned short */
+
+enum TZipMethod {zmZlib, zmGzip, zmBase64, zmLzip, zmLzma, zmLz4, zmLz4hc};  /**< -Z methods, in the order of zipformat[] */
 
 enum TOutputType {otFlux, otFluence, otEnergy, otJacobian, otWP, otDCS, otRF, otL, otRFmus, otWLTOF, otWPTOF, otAdjoint,
                   otAdjointDcoeff, otAdjointMus, otAdjointMusp, otAdjointMuaD, otAdjointMuaMusp
@@ -232,6 +233,15 @@ typedef struct MCXConfig {
     char isdumpjson;             /**<1 to save json */
     char internalsrc;            /**<1 all photons launch positions are inside non-zero voxels, 0 let mcx search entry point*/
     int  zipid;                  /**<data zip method "zlib","gzip","base64","lzip","lzma","lz4","lz4hc"*/
+    int  ziplevel;               /**<--jdata level: compression level, 0 for the method's default*/
+    int  zipthread;              /**<--jdata thread: compression threads, 0 for all cores (at most 8)*/
+    int  zipshuffle;             /**<--jdata shuffle: byte-shuffle before compressing, 0 no, -1 by element size, N bytes*/
+    unsigned int zipmin;         /**<--jdata min: compress arrays of more elements than this (0: all)*/
+    int  bjalign;                /**<--jdata align: BJData uncompressed arrays start at multiples of this many bytes*/
+    unsigned int zipchunks[8];   /**<--jdata chunk: the tile shape of a saved volume*/
+    char zipchunkndim;           /**<number of zipchunks, 0: a single chunk, -1: chosen automatically*/
+    char zipindex;               /**<--jdata index: 1 to save the byte offsets of the chunks (BJData)*/
+    char zipconst;               /**<--jdata const: 1 to store chunks of one value as that number*/
     char srctype;                /**<0:pencil,1:isotropic,2:cone,3:gaussian,4:planar,5:pattern,\
                                          6:fourier,7:arcsine,8:disk,9:fourierx,10:fourierx2d,11:zgaussian,\
                                          12:line,13:slit,14:pencilarray,15:pattern3d,16:hyperboloid,17:ring*/
@@ -321,7 +331,19 @@ void mcx_convertrow2col(unsigned int* vol, uint3* dim);
 void mcx_convertrow2col64(size_t* vol, uint3* dim);
 void mcx_convertcol2row(unsigned int** vol, uint3* dim);
 void mcx_convertcol2row4d(unsigned int** vol, uint4* dim);
-int  mcx_loadjson(cJSON* root, Config* cfg);
+int  mcx_loadjson(void* root, Config* cfg);
+int  mcx_parsejson(char* json, Config* cfg);
+void* mcx_jsonparse(const char* text);
+void mcx_jsonfree(void* root);
+int  mcx_parsejdataopt(const char* opt, Config* cfg);
+int  mcx_hascodec(const char* name);
+int  mcx_printnetlist(const char* jbuf);
+int  mcx_setlang(const char* json);
+const char* mcx_langname(const char* json);
+int  mcx_loadjdatavolume(char* filename, Config* cfg);
+void mcx_savelabelvol(uint* vol, uint* dims, float* voxelsize, char* name, int isbjd, Config* cfg);
+char* mcx_jdata_encode(void* vol, int ndim, uint* dims, const char* type, int zipid, int iscol, int isbjd, size_t* len, Config* cfg);
+int  mcx_jdata_decode(const char* data, size_t len, void** vol, int* ndim, uint* dims, int maxdim, char* type, Config* cfg);
 int  mcx_keylookup(char* key, const char* table[]);
 int  mcx_keystartwith(char* key, const char* table[]);
 int  mcx_lookupindex(char* key, const char* index);
@@ -339,8 +361,6 @@ void mcx_flush(Config* cfg);
 int  mcx_run_from_json(char* jsonstr);
 float mcx_updatemua(unsigned int mediaid, Config* cfg);
 void mcx_savejdata(char* filename, Config* cfg);
-int  mcx_jdataencode(void* vol,  int ndim, uint* dims, char* type, int byte, int zipid, void* obj, int isubj, int iscol, Config* cfg);
-int  mcx_jdatadecode(void** vol, int* ndim, uint* dims, int maxdim, char** type, cJSON* obj, Config* cfg);
 void mcx_savejnii(float* vol, int ndim, uint* dims, float* voxelsize, char* name, int isfloat, int iscol, Config* cfg);
 void mcx_savebnii(float* vol, int ndim, uint* dims, float* voxelsize, char* name, int isfloat, int iscol, Config* cfg);
 void mcx_savejdet(float* ppath, void* seeds, uint count, int doappend, Config* cfg);
@@ -356,9 +376,9 @@ unsigned int* mcx_getsrcslots(Config* cfg, unsigned int* nslot);
 unsigned int mcx_fieldslots(Config* cfg);
 int  mcx_float2half2(float input[2]);
 float mcx_half2float(unsigned short h);
-cJSON* mcx_parsejson(const char* jbuf);
 
-extern cJSON* mcx_lang;       /**< JSON object holding the translations of the specified language */
+extern void* mcx_lang;        /**< the translations of the specified language (a jdai value), NULL for English */
+extern size_t mcx_jdata_bytes; /**< bytes of the array the last JData decoding produced, (size_t)-1 if none */
 char* T_(const char* str);    /**< string translation function */
 
 #ifdef MCX_CONTAINER

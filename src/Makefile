@@ -29,11 +29,10 @@ OUTPUT_DIR=$(MCXDIR)/bin
 DOXY       := doxygen
 DOCDIR     := $(MCXDIR)/doc
 DOXYCFG=mcx_doxygen.cfg
-ZMATLIB    :=lib/libzmat.a
-# zmat deflates and inflates zlib/gzip in parallel with pthreads (Win32 threads
-# with MSVC, the Windows build below)
+# jdai (jdai/jdai.hpp: JSON, BJData, JData) deflates and inflates zlib/gzip on several threads
+# (std::thread: pthreads, or Win32 threads with MSVC, the Windows build below)
 ZLIBFLAG   :=-lpthread
-USERLINKOPT?=$(ZMATLIB) $(ZLIBFLAG)
+USERLINKOPT?=$(ZLIBFLAG)
 
 CUDART?=-lcudart_static -ldl
 
@@ -44,7 +43,7 @@ PLATFORM = $(shell uname -s)
 CUDA_HOME ?= /usr/local/cuda
 ISCLANG = $(shell $(CC) --version | grep clang)
 
-INCLUDEDIRS+=${INCLUDES} -Izmat -Izmat/easylzma -I$(CUDA_HOME)/include -Iubj
+INCLUDEDIRS+=${INCLUDES} -I$(CUDA_HOME)/include
 
 ifneq ($(findstring Darwin,$(PLATFORM)), Darwin)
   CUDART+=-lrt
@@ -81,7 +80,7 @@ CPPFLAGS+=-g -Wall #-pedantic #-DNO_LZMA # -DUSE_OS_TIMER
 OBJSUFFIX=.o
 EXESUFFIX=
 
-FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx mcx_bench mcx_neurojson mcx_mie mcx_lang cjson/cJSON ubj/ubjw
+FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx mcx_bench mcx_neurojson mcx_mie mcx_lang mcx_jdata jdai/jdai_impl
 
 ifeq ($(findstring _NT-,$(PLATFORM)), _NT-)
   CC=nvcc
@@ -111,8 +110,8 @@ ifeq ($(findstring _NT-,$(PLATFORM)), _NT-)
   CUDA_STATIC=--cudart static $(NVCCOMP) -Xcompiler "-MT"
   CPPOPT+=$(NVCCOMP)
   ZLIBFLAG:=
-  ZMATLIB    :=lib/libzmat.a
-  USERLINKOPT:=${LIBRARIES} $(ZMATLIB) $(ZLIBFLAG)
+  USERLINKOPT:=${LIBRARIES} $(ZLIBFLAG)
+  BIGOBJ=-Xcompiler /bigobj
   MEXLINKLIBS="\$$LINKLIBS"
   export CC CXX
 else ifeq ($(findstring Darwin,$(PLATFORM)), Darwin)
@@ -139,17 +138,30 @@ endif
 
 
 ifneq (,$(filter mex,$(MAKECMDGOALS)))
-  FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx_bench mcx_mie mcx_lang cjson/cJSON
-  ZMATLIB=
+  FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx_bench mcx_mie mcx_lang mcx_jdata jdai/jdai_impl
   USERLINKOPT=
   ZLIBFLAG=
+  CONTAINERBUILD=1
 endif
 
 ifneq (,$(filter oct,$(MAKECMDGOALS)))
-  FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx_bench mcx_mie mcx_lang cjson/cJSON
-  ZMATLIB=
+  FILES=mcx_core mcx_utils mcx_shapes mcx_tictoc mcx_bench mcx_mie mcx_lang mcx_jdata jdai/jdai_impl
   USERLINKOPT=
   ZLIBFLAG=
+  CONTAINERBUILD=1
+endif
+
+# mcxlab uses jdai's JSON reader only (shapes, translations): the linker drops the rest of jdai,
+# whose (and LZ4's) symbols are hidden, as Octave exports every visible symbol of a .mex
+ifdef CONTAINERBUILD
+  ifneq ($(findstring _NT-,$(PLATFORM)), _NT-)
+    HIDEOPT=-ffunction-sections -fdata-sections -fvisibility=hidden -DJDAI_API= -DLZ4LIB_VISIBILITY=
+    ifeq ($(findstring Darwin,$(PLATFORM)), Darwin)
+      GCLINKOPT=-Wl,-dead_strip
+    else
+      GCLINKOPT=-Wl,--gc-sections
+    endif
+  endif
 endif
 
 GPUARCH := $(shell $(CUDACC) --list-gpu-code  2> /dev/null | grep '^sm_' | head -1)
@@ -244,7 +256,7 @@ static:     CUOMPLINK=-Xcompiler
 static:     LINKOPT=$(CUDA_STATIC)
 
 fermimex:   AR=$(MEX)
-fermimex:   LINKOPT+= CXXFLAGS='$$CXXFLAGS -g -DSAVE_DETECTORS -DMCX_CONTAINER -DMATLAB_MEX_FILE $(OMP) $(MEXCCOPT) $(USERCCOPT)' LINKLIBS="$(MEXLINKLIBS) $(MEXLINKOPT)" CXXLIBS='$$CXXLIBS $(MEXLINKOPT)' LDFLAGS='-L"$$MATLABROOT/sys/os/$$ARCH" $$LDFLAGS $(OMP) $(USERLINKOPT)'
+fermimex:   LINKOPT+= CXXFLAGS='$$CXXFLAGS -g -DSAVE_DETECTORS -DMCX_CONTAINER -DMATLAB_MEX_FILE $(OMP) $(MEXCCOPT) $(USERCCOPT)' LINKLIBS="$(MEXLINKLIBS) $(MEXLINKOPT) $(GCLINKOPT)" CXXLIBS='$$CXXLIBS $(MEXLINKOPT)' LDFLAGS='-L"$$MATLABROOT/sys/os/$$ARCH" $$LDFLAGS $(OMP) $(USERLINKOPT)'
 oct fermimex fermioct:    OUTPUT_DIR=../mcxlab
 fermimex:   BINARY=mcx
 fermioct:   BINARY=mcx.mex
@@ -252,7 +264,7 @@ fermimex fermioct:    CUCCOPT+=--compiler-options "$(DLLFLAG)" -DMCX_CONTAINER -
 fermimex fermioct:    CPPOPT+=$(DLLFLAG) -DMCX_CONTAINER -DMATLAB_MEX_FILE
 fermimex:   LINKOPT+=mcxlab.cpp -outdir $(OUTPUT_DIR) $(INCLUDEDIRS)
 
-fermioct:   AR= CXXFLAGS='-std=c++11 -DSAVE_DETECTORS $(NVCCOMP) $(MEXCCOPT) $(USERCCOPT)' CC='$(CC)' CXX='$(CXX)' LDFLAGS='$(LFLAGS) $(NVCCOMP) $(USERLINKOPT) $(MEXLINKOPT)' XTRA_CFLAGS='$(NVCCOMP)' XTRA_CXXFLAGS='$(NVCCOMP)'  mkoctfile -v
+fermioct:   AR= CXXFLAGS='-std=c++11 -DSAVE_DETECTORS $(NVCCOMP) $(MEXCCOPT) $(USERCCOPT)' CC='$(CC)' CXX='$(CXX)' LDFLAGS='$(LFLAGS) $(NVCCOMP) $(USERLINKOPT) $(MEXLINKOPT) $(GCLINKOPT)' XTRA_CFLAGS='$(NVCCOMP)' XTRA_CXXFLAGS='$(NVCCOMP)'  mkoctfile -v
 fermioct:   BINARY=mcx.mex
 fermioct:   LINKOPT+=--mex mcxlab.cpp $(INCLUDEDIRS)
 
@@ -277,11 +289,11 @@ OBJS      := $(addsuffix $(OBJSUFFIX), $(FILES))
 
 UNITTEST_OBJS=$(filter-out mcx_core$(OBJSUFFIX) mcx$(OBJSUFFIX),$(OBJS))
 
-unittest: makedirs $(ZMATLIB) $(UNITTEST_OBJS)
+unittest: makedirs $(UNITTEST_OBJS)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(INCLUDEDIRS) $(CPPOPT) -I. -c -o test_utils$(OBJSUFFIX) ../test/unit/test_utils.c
 	$(CUDACC) -c $(CUCCOPT) -DSAVE_DETECTORS -DMCX_UNITTEST -Xcudafe --diag_suppress=550 $(CUGENCODE) -o test_raytrace$(OBJSUFFIX) ../test/unit/test_raytrace.cu
 	$(CUDACC) $(CUCCOPT) $(CUGENCODE) -o $(OUTPUT_DIR)/mcx_unittest$(EXESUFFIX) test_raytrace$(OBJSUFFIX) \
-	    test_utils$(OBJSUFFIX) $(UNITTEST_OBJS) $(ZMATLIB) -Xcompiler "$(OMP)" $(ZLIBFLAG)
+	    test_utils$(OBJSUFFIX) $(UNITTEST_OBJS) -Xcompiler "$(OMP)" $(ZLIBFLAG)
 	$(OUTPUT_DIR)/mcx_unittest$(EXESUFFIX)
 
 TARGETSUFFIX:=$(suffix $(BINARY))
@@ -310,15 +322,22 @@ makedirs:
 makedocdir:
 	@if test ! -d $(DOCDIR); then $(MKDIR) $(DOCDIR); fi
 
-$(OUTPUT_DIR)/$(BINARY): makedirs $(ZMATLIB) $(OBJS)
+$(OUTPUT_DIR)/$(BINARY): makedirs $(OBJS)
 $(OUTPUT_DIR)/$(BINARY): $(OBJS)
 	$(AR) $(OBJS) $(OUTPUTFLAG) $(OUTPUT_DIR)/$(BINARY) $(LINKOPT) $(USERLINKOPT)
 
 %$(OBJSUFFIX): %.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) $(INCLUDEDIRS) $(CPPOPT) -c -o $@  $<
+	$(CC) $(CFLAGS) $(CPPFLAGS) $(INCLUDEDIRS) $(CPPOPT) $(HIDEOPT) -c -o $@  $<
 
 %$(OBJSUFFIX): %.cpp
-	$(CXX) $(CPPFLAGS) $(INCLUDEDIRS) $(CPPOPT) -c -o $@  $<
+	$(CXX) $(CPPFLAGS) $(INCLUDEDIRS) $(CPPOPT) $(HIDEOPT) -c -o $@  $<
+
+## the JSON/JData units use the jdai header; jdai_impl compiles its implementation once ##
+mcx_jdata$(OBJSUFFIX) mcx_shapes$(OBJSUFFIX): mcx_jdata.hpp jdai/jdai.hpp
+jdai/jdai_impl$(OBJSUFFIX): jdai/jdai.hpp
+# optimized as the bundled zmat was (the other host files are built without -O)
+jdai/jdai_impl$(OBJSUFFIX) mcx_jdata$(OBJSUFFIX): CPPOPT+=-O3
+jdai/jdai_impl$(OBJSUFFIX): CPPOPT+=$(BIGOBJ)
 
 mcx_bench$(OBJSUFFIX): mcx_bench.c
 	$(GCC) $(CFLAGS) $(CPPFLAGS) $(INCLUDEDIRS) -c -o mcx_bench$(OBJSUFFIX)  $<
@@ -326,12 +345,8 @@ mcx_bench$(OBJSUFFIX): mcx_bench.c
 %$(OBJSUFFIX): %.cu
 	$(CUDACC) -c $(CUCCOPT) -o $@  $<
 
-# rebuild the bundled zmat when its sources change, or a stale libzmat.a lingers
-$(ZMATLIB): zmat/zmatlib.c zmat/zmatlib.h
-	-$(MAKE) -C zmat lib AR=ar CPPOPT="$(DLLFLAG) -O3" USERLINKOPT=
 clean:
-	-$(MAKE) -C zmat clean
-	-rm -f $(OBJS) $(OUTPUT_DIR)/$(BINARY)$(EXESUFFIX) $(OUTPUT_DIR)/$(BINARY)_atomic$(EXESUFFIX) $(OUTPUT_DIR)/$(BINARY)_det$(EXESUFFIX) $(ZMATLIB)
+	-rm -f $(OBJS) $(OUTPUT_DIR)/$(BINARY)$(EXESUFFIX) $(OUTPUT_DIR)/$(BINARY)_atomic$(EXESUFFIX) $(OUTPUT_DIR)/$(BINARY)_det$(EXESUFFIX)
 	-rm -f test_utils$(OBJSUFFIX) test_raytrace$(OBJSUFFIX) $(OUTPUT_DIR)/mcx_unittest$(EXESUFFIX)
 cudasdk:
 	@if [ -z `which ${CUDACC}` ]; then \

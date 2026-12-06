@@ -41,7 +41,7 @@ fi
 echo "== mcx"
 make clean
 # --as-needed drops the shared libgomp that -fopenmp adds after the static one
-make AR=g++ BACKEND=cudastatic USERLINKOPT='lib/libzmat.a -static-libstdc++ -static-libgcc -Wl,-Bstatic -lgomp -Wl,-Bdynamic -Wl,--as-needed'
+make AR=g++ BACKEND=cudastatic USERLINKOPT='-static-libstdc++ -static-libgcc -Wl,-Bstatic -lgomp -Wl,-Bdynamic -lpthread -Wl,--as-needed'
 
 if command -v lazbuild > /dev/null; then
     echo "== mcxstudio"

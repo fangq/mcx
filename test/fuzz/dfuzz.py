@@ -17,7 +17,7 @@ Reported cases are saved under OUT/caseNNNN with the input, the arguments and bo
 Build the binaries with -fsanitize=address,undefined to catch memory errors, e.g.
     make CPPFLAGS='-g -Wall -fsanitize=address,undefined' \\
          CUGENCODE='-arch=sm_75 -Xcompiler -fsanitize=address -Xcompiler -fsanitize=undefined' \\
-         USERLINKOPT='lib/libzmat.a -lpthread -fsanitize=address,undefined'
+         USERLINKOPT='-lpthread -fsanitize=address,undefined'
 """
 import argparse, os, json, random, subprocess, glob, shutil, re, base64, zlib
 

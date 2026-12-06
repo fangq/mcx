@@ -263,9 +263,9 @@ jobs:
             echo "__declspec(dllexport) const int __octave_mex_soversion__ = $SOVER;" > octsover.c
             nvcc -c octsover.c -o octsover.obj
             nvcc -c -DMATLAB_MEX_FILE -DMCX_CONTAINER -D_CRT_SECURE_NO_DEPRECATE -DWIN32 -Xcompiler -openmp \
-                -I"$OCTINC" -I"$OCTINC/.." -Izmat -Izmat/easylzma -Iubj -I"$CUDA_PATH/include" mcxlab.cpp -o mcxlab.obj
+                -I"$OCTINC" -I"$OCTINC/.." -I"$CUDA_PATH/include" mcxlab.cpp -o mcxlab.obj
             nvcc -shared -o ../mcxlab/mcx.mex mcxlab.obj mcx_core.obj mcx_utils.obj mcx_shapes.obj mcx_tictoc.obj \
-                mcx_bench.obj mcx_mie.obj mcx_lang.obj cjson/cJSON.obj octsover.obj liboctmex.lib \
+                mcx_bench.obj mcx_mie.obj mcx_lang.obj mcx_jdata.obj jdai/jdai_impl.obj octsover.obj liboctmex.lib \
                 -L"$CUDA_PATH/lib/x64" -lcudart_static -Xcompiler -openmp -Xlinker /EXPORT:mexFunction
             unset MSYS_NO_PATHCONV
             objdump -p ../mcxlab/mcx.mex | grep "DLL Name:"
@@ -304,7 +304,7 @@ jobs:
           cd src
           make clean
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            make AR=g++ BACKEND=cudastatic USERLINKOPT='lib/libzmat.a -Wl,-Bstatic -lgomp -Wl,-Bdynamic'
+            make AR=g++ BACKEND=cudastatic USERLINKOPT='-Wl,-Bstatic -lgomp -Wl,-Bdynamic -lpthread'
             ldd ../bin/mcx
           elif [[ "$RUNNER_OS" == "macOS" ]]; then
             # Homebrew's libomp.dylib is not on the users' Macs: link its static libomp.a

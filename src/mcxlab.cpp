@@ -171,7 +171,6 @@ static int mcxlab_printf(const char* format, ...) {
 
 typedef mwSize dimtype;
 
-extern cJSON* mcx_lang;
 
 void mcx_set_field(const mxArray* root, const mxArray* item, int idx, Config* cfg);
 static void mcxlab_setflog(const mxArray* item, Config* cfg);
@@ -1744,7 +1743,7 @@ void mcx_set_field(const mxArray* root, const mxArray* item, int idx, Config* cf
             mexErrMsgTxt(T_("Unsupported language"));
         }
 
-        mcx_lang = cJSON_Parse(translations[idx]);
+        mcx_setlang(translations[idx]);
         printf("mcx.lang='%s';\n", langid);
     } else {
         printf(S_RED "WARNING: redundant field '%s'\n" S_RESET, name);

@@ -117,10 +117,21 @@ Notable new features include:
   macOS, linked against `liboctmex` and loadable in Octave 10 and newer
 * unit tests and coverage: host-side unit tests of `mcx_utils` (JSON and .inp parsing,
   JData decoding, shapes, Mie, output writers) and of the ray-tracing helpers (`make
-  unittest`, 1782 checks, no GPU needed) raise the line coverage of the host code to
+  unittest`, 1871 checks, no GPU needed) raise the line coverage of the host code to
   about 95%; 141 built-in example tests (`test/testbuiltin.sh`), exported from all
   examples and mcxlab demos, check every run against golden values; the bugs these tests
   found were fixed
+* JSON, BJData and JData input/output now use [jdai](https://github.com/NeuroJSON/jdai),
+  embedded as one header (`src/jdai/jdai.hpp`), in place of the bundled cJSON, ubj and
+  zmat; zlib/gzip are deflated and inflated on several threads (one standard stream), and
+  `-Z` accepts `zlib`, `gzip`, `base64`, `lz4` and `lz4hc` (`lzip`/`lzma` are no longer built in).
+  The new `--jdata` option (or `Session.JData`) sets the compression level and threads,
+  byte shuffling, and N-D chunks of the volume output with a chunk index for partial reads.
+  `.bnii`/`.jdb` files are now valid BJData (their sizes used to be written with the wrong
+  type), `Domain.VolumeFile` reads `.jnii`/`.bnii` volumes, `-E` replays from `.jdb` files,
+  and the colin27 and digimouse volumes, and the `-M` volume masks, are stored with the
+  `slabelac` label codec (reading it in Python needs jdai 0.2.0 or newer); mcxlab and pmcx
+  only carry jdai's JSON reader
 * fuzzing: four rounds of JSON-aware mutation fuzzing of the input files and of the
   command-line options, run on AddressSanitizer builds of mcx, mcxcl and mmc, plus a
   fuzzer for the MCX Studio GUI; every crash, hang and memory error they found was fixed
@@ -659,7 +670,8 @@ Options taking a value accept it after a space; long options are written as
 | `-s name`, `--session` | name of the output files |
 | `-O X`, `--outputtype` | the output quantity, see [Output quantities](#output-quantities-files-and-formats) |
 | `-F fmt`, `--outputformat` | volume file format: `jnii` (default), `bnii`, `nii`, `hdr`, `mc2`, `tx3` |
-| `-Z zlib`, `--zip` | compression for jnii/bnii: `zlib`, `gzip`, `base64`, `lzip`, `lzma`, `lz4`, `lz4hc` |
+| `-Z zlib`, `--zip` | compression for jnii/bnii and `--dumpjson`: `zlib`, `gzip`, `base64` (none), `lz4`, `lz4hc` |
+| `--jdata 'k=v,...'` | JData encoding of saved arrays: `level=0-9`, `thread=N` (0: all cores), `chunk=0\|auto\|64x64x64` (tiles of the volume; default one payload), `index=1` (chunk offsets, bnii), `const=1`, `shuffle=-1\|N`, `min=N` (compress arrays of more than N elements), `align=N` (bnii) |
 | `-d 1/0/3`, `--savedet` | save detected photons (1), not (0), or stop when `-H` photons are detected (3) |
 | `-w DP`, `--savedetflag` | detected photon data to save, see [Detectors](#detectors-and-detected-photon-data) |
 | `-H num`, `--maxdetphoton` | the most detected photons kept |
@@ -1490,50 +1502,15 @@ code; they are credited in the What's New section and the ChangeLog.
 MCX contains modified versions of the below source codes from other open-source
 projects (with a compatible license).
 
-### cJSON library by Dave Gamble
+### jdai: JSON, BJData and JData library
 
-- Files: src/cjson folder
-- Copyright (c) 2009 Dave Gamble
-- URL: https://github.com/DaveGamble/cJSON
-- License: MIT License, https://github.com/DaveGamble/cJSON/blob/master/LICENSE
-
-### ZMat data compression unit
-
-- Files: src/zmat/*
-- Copyright: 2019-2026 Qianqian Fang
-- URL: https://github.com/fangq/zmat
-- License: GPL version 3 or later, https://github.com/fangq/zmat/blob/master/LICENSE.txt
-
-### miniz data compression library
-
-- Files: src/zmat/miniz/*
-- Copyright: 2010-2014 Rich Geldreich and Tenacious Software LLC, 2013-2014 RAD Game Tools and Valve Software
-- URL: https://github.com/richgel999/miniz
-- License: MIT License, src/zmat/miniz/LICENSE
-
-### LZ4 data compression library
-
-- Files: src/zmat/lz4/*
-- Copyright: 2011-2020, Yann Collet
-- URL: https://github.com/lz4/lz4
-- License: BSD-2-clause, https://github.com/lz4/lz4/blob/dev/lib/LICENSE
-
-### LZMA SDK and Easylzma data compression libraries
-
-- Files: src/zmat/easylzma/*
-- Copyright: 2009, Lloyd Hilaiel, 2008, Igor Pavlov
-- License: public-domain
-- Comment:
- All the cruft you find here is public domain.  You don't have to
- credit anyone to use this code, but my personal request is that you mention
- Igor Pavlov for his hard, high quality work.
-
-### UBJ (UBJSON) library by Steven Braeger
-
-- Files: src/ubj/*
-- Copyright (c) 2014 Steven Braeger
-- URL: https://github.com/Steve132/ubj
-- License: MIT License, src/ubj/LICENSE
+- Files: src/jdai/jdai.hpp (generated from jdai by its `tools/amalgamate.py --codecs lz4,labelac`)
+- Copyright: 2026 Qianqian Fang
+- URL: https://github.com/NeuroJSON/jdai
+- License: BSD 3-Clause or GPL version 3 or later
+- It includes, with their licenses in the header: Ryu (Ulf Adams; Apache-2.0 or BSL-1.0),
+  fast_float (Daniel Lemire et al.; Apache-2.0, MIT or BSL-1.0), DLPack (Apache-2.0) and
+  LZ4 (Yann Collet; BSD-2-clause, https://github.com/lz4/lz4)
 
 ### Pybind11
 
