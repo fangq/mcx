@@ -179,4 +179,5 @@ By default, `pmcx` runs in the autopilot mode (`cfg['autopilot']=1`), where phot
 GPU threads dynamically for speed. As a result, two runs with the same `cfg['seed']` agree statistically,
 but do not simulate the identical set of photons. To reproduce a simulation exactly, set
 `cfg['autopilot']=0` together with a fixed `cfg['seed']`, and keep the thread settings (`cfg['nthread']`,
-`cfg['nblocksize']`) unchanged.
+`cfg['nblocksize']`) unchanged. `cfg['autopilot']=2` chooses the thread settings automatically but splits
+the photons statically, which reproduces a simulation on the same GPU model.

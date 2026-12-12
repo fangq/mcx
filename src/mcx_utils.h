@@ -224,7 +224,7 @@ typedef struct MCXConfig {
     char isspecular;             /**<1 calculate the initial specular ref if outside the mesh, 0 do not calculate*/
     char issrcfrom0;             /**<1 do not subtract 1 from src/det positions, 0 subtract 1*/
     char isdumpmask;             /**<1 dump detector mask; 0 not*/
-    char autopilot;              /**<1 optimal setting for dedicated card, 2, for non dedicated card*/
+    char autopilot;              /**<0 use nthread/nblocksize; 1 auto thread/block sizes, dynamic photon dispatch; 2 auto sizes, static split*/
     char issaveseed;             /**<1 save the seed for a detected photon, 0 do not save*/
     char issaveexit;             /**<1 save the exit position and dir of a detected photon, 0 do not save*/
     char issaveref;              /**<1 save diffuse reflectance at the boundary voxels, 0 do not save*/

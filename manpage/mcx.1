@@ -227,7 +227,9 @@ Number of threads per block, used when \-A 0. It should be a multiple of 32.
 1 lets mcx decide the thread and block sizes from the GPU's resources; 0 uses
 \-t and \-T. In the autopilot mode, photons are also dispatched to the GPU
 threads dynamically, so runs with the same seed agree statistically but not
-bit-wise; use \-A 0 to reproduce a run exactly.
+bit-wise. 2 picks the thread and block sizes as 1 does but splits the photons
+statically, so a run is reproduced exactly on the same GPU model; use \-A 0
+with fixed \-t and \-T to reproduce a run on any GPU.
 
 .TP
 \fB\-G/\-\-gpu\fR \fI[0|int|'1101']\fR

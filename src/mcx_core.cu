@@ -206,8 +206,8 @@ __constant__ MCXParam gcfg[1];
  * Photon lifetimes span orders of magnitude, so splitting the photons evenly over threads
  * up front makes every warp wait for its unluckiest lane. With gcfg->dynload set, the threads
  * of a block instead draw photons from this shared counter until it runs out. Replay indexes
- * the saved seeds/weights by thread id, and -A 0 is used for reproducible per-thread photon
- * streams, so both keep the static split.
+ * the saved seeds/weights by thread id, and -A 0 and -A 2 are used for reproducible per-thread
+ * photon streams, so these keep the static split.
  */
 __shared__ int gblockphoton;
 
@@ -3641,13 +3641,13 @@ void mcx_run_simulation(Config* cfg, GPUInfo* gpu) {
         mcx_error(-1, T_("respin number can not be 0, check your -r/--repeat input or cfg.respin value"), __FILE__, __LINE__);
     }
 
-    /** Per-block photon quota for the dynamic photon dispatch, used unless -A 0 or replay asks for the static split */
+    /** Per-block photon quota for the dynamic photon dispatch, used only by -A 1; -A 0, -A 2 and replay use the static split */
     {
         int nblock = gpu[gpuid].autothread / gpu[gpuid].autoblock;
         int launchphoton = (int)(gpuphoton / ABS(cfg->respin));
         param.blockphoton = launchphoton / nblock;
         param.blockextra = launchphoton - param.blockphoton * nblock;
-        param.dynload = (cfg->autopilot && cfg->seed != SEED_FROM_FILE);
+        param.dynload = (cfg->autopilot == 1 && cfg->seed != SEED_FROM_FILE);
     }
 
     /** Plain label volumes with at most 127 tissue types are uploaded as 1 byte/voxel; bit 7 carries DET_MASK */

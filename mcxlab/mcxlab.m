@@ -230,7 +230,7 @@ function varargout = mcxlab(varargin)
 %
 % == Monte Carlo settings ==
 %      cfg.seed:       RNG seed, an integer [1648335518]; <=0 seeds from the clock.
-%                      A run is reproducible only with cfg.autopilot=0.
+%                      A run is reproducible only with cfg.autopilot=0 or 2.
 %                      a uint8 array (the seeds output of an earlier run) replays
 %                      those detected photons, see "Replay" below
 %      cfg.respin:     run the simulation this many times and add up the results
@@ -319,7 +319,9 @@ function varargout = mcxlab(varargin)
 %                      [50 20 30]
 %      cfg.autopilot:  [1]: choose the thread and block counts automatically and
 %                      hand out photons to the threads dynamically, so results
-%                      with a fixed seed agree only statistically; 0: use
+%                      with a fixed seed agree only statistically; 2: choose
+%                      the counts automatically but split photons statically,
+%                      reproducible on the same GPU model; 0: use
 %                      cfg.nthread/cfg.nblocksize, bit-wise reproducible
 %      cfg.nthread:    total thread count with autopilot=0 [16384]
 %      cfg.nblocksize: threads per block with autopilot=0 [64]

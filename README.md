@@ -690,7 +690,7 @@ Options taking a value accept it after a space; long options are written as
 | `-L`, `--listgpu` | list the GPUs and exit |
 | `-G n`, `-G '1101'` or `-G 'name:N'`, `--gpu` | use GPU n (from 1), or several GPUs given as a 0/1 mask, or by name: `-G 'name:N'` is the N-th device whose name contains `name` (ignoring case), `-G name` the first, e.g. `-G 4070`, `-G titan:2` |
 | `-W '50,30,20'`, `--workload` | relative share of photons for each selected GPU |
-| `-A 1/0`, `--autopilot` | let MCX choose the thread count and dispatch photons dynamically (1, default), or use `-t`/`-T` (0) |
+| `-A 1/2/0`, `--autopilot` | let MCX choose the thread count and dispatch photons dynamically (1, default), choose the thread count but split photons statically (2, reproducible on the same GPU model), or use `-t`/`-T` (0) |
 | `-t num`, `--thread` / `-T num`, `--blocksize` | total threads and threads per block when `-A 0` |
 | `-g num`, `--gategroup` | time gates simulated per run when GPU memory is short |
 | `-I`, `--printgpu` | print the GPU information, then run |
@@ -1351,8 +1351,9 @@ Performance and best practices
     early take more work. Set `-t`/`-T` only when you know why.
 -   **Use `-A 0` to reproduce a run exactly.** With dynamic dispatch, two runs with
     the same seed agree statistically but not bit by bit. For identical results,
-    use `-A 0` and keep the seed, `-t` and `-T` unchanged. Replay always uses the
-    static dispatch.
+    use `-A 0` and keep the seed, `-t` and `-T` unchanged. `-A 2` keeps the
+    automatic thread count but splits photons statically, which reproduces a run
+    on the same GPU model. Replay always uses the static dispatch.
 -   **Use 1-byte labels when you can.** Label volumes with up to 127 media are
     stored in one byte per voxel, the fastest format.
 -   **Save only what you need.** Detected photon data, seeds and trajectories cost
