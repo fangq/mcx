@@ -3,12 +3,18 @@ import { $, $$, downloadLink, encodeStateToUrl, decodeStateFromUrl } from './uti
 import { fetchSchema } from './api.js';
 import { state, subscribe } from './state.js';
 import { initEditor, setEditorValue } from './editor.js';
-import { initPreview, drawPreview } from './preview.js';
+import { initPreview, drawPreview, drawSerial } from './preview.js';
 import { initRun } from './run.js';
 import { initLibrary } from './library.js';
 import { initLlm } from './llm.js';
 
 let previewReady = false;
+// drawSerial when the input doc last changed (null = unchanged since load). Opening Preview
+// redraws only if nothing was drawn since then: a doc loaded from the LLM tab, the JSON tab
+// or the Create form used to leave the PREVIOUS scene on screen (the tab drew only once, on
+// first open). A draw since the change -- the output render, or library.js drawing the entry
+// it just loaded -- is left alone.
+let docChangedAt = null;
 
 /** @param {string} name */
 function showTab(name) {
@@ -20,6 +26,8 @@ function showTab(name) {
     initPreview(); // canvas has real dimensions only once visible
     previewReady = true;
     if (state.doc) drawPreview(state.doc);
+  } else if (name === 'preview' && state.doc && docChangedAt !== null && docChangedAt === drawSerial) {
+    drawPreview(state.doc); // the input changed and nothing was drawn since
   }
 }
 
@@ -35,6 +43,7 @@ function wireTabs() {
 function wireJsonTab() {
   // reflect editor state into the JSON textarea + validity badge
   subscribe((key) => {
+    if (key === 'doc') docChangedAt = drawSerial; // Preview redraws on next open (see showTab)
     if (key === 'doc' || key === 'valid') {
       /** @type {HTMLTextAreaElement} */ ($('#json-text')).value = state.doc ? JSON.stringify(state.doc, null, 2) : '';
       const badge = $('#json-valid');
