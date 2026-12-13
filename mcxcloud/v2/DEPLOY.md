@@ -148,7 +148,7 @@ Y. Liu, and Q. Fang,
 [J. Biomed. Opt. 31(11), 115003 (2026)](https://www.spiedigitallibrary.org/journals/journal-of-biomedical-optics/volume-31/issue-11/115003/Using-large-language-models-for-enhancing-accessibility-for-Monte-Carlo/10.1117/1.JBO.31.11.115003.short),
 which the tab asks users to cite.
 
-MCXLLM needs its own Python environment (langchain, openai, pydantic — pinned in
+MCXLLM needs its own Python environment (langchain-core, openai, pydantic — pinned in
 `backend/llm/requirements.txt`), separate from the system python:
 
 ```sh
