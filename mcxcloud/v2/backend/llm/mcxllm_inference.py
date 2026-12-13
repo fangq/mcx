@@ -6,8 +6,8 @@
 import time
 from pydantic import BaseModel, ValidationError
 import json
-from langchain.output_parsers import PydanticOutputParser
-from langchain.prompts import PromptTemplate
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import PromptTemplate
 from openai import OpenAI
 
 from mcxllm_post import parse_and_modify_json

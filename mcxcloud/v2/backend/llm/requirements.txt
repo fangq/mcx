@@ -3,8 +3,10 @@
 #   python3 -m venv /opt/mcxllm-venv
 #   /opt/mcxllm-venv/bin/pip install -r backend/llm/requirements.txt
 #   LLM_PYTHON=/opt/mcxllm-venv/bin/python
-# Pinned to the versions the method was developed and evaluated with.
-langchain==0.3.17
-langchain-core==0.3.33
+# Pinned. MCXLLM uses only PromptTemplate and PydanticOutputParser, both from langchain-core;
+# the full `langchain` package is not needed (1.x also removed the langchain.prompts /
+# langchain.output_parsers paths). langchain-core 1.3.3 clears the open advisories against
+# 0.3.x and renders a byte-identical prompt to 0.3.33, the version the method was evaluated with.
+langchain-core==1.3.3
 openai==1.61.0
 pydantic==2.10.6
