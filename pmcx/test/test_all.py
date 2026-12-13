@@ -234,6 +234,31 @@ class TestPMCXUtils(unittest.TestCase):
 
         self.assertGreater(flux[0, 0], 0)
 
+    def test_cwdiffusion_integer_positions(self):
+        """Integer positions give the same CW solutions as float ones (issue #285)"""
+        from pmcx.utils import cwdiffusion, cwfluxdiffusion, tddiffusion
+
+        mua = 0.005
+        musp = 0.99
+        Reff = 0.493
+
+        # both functions shift the source z in place; an integer array used to
+        # truncate z0 (0.99 mm -> 0) and zb, with no error
+        phi_int, _ = cwdiffusion(mua, musp, Reff, [0, 0, 0], [[10, 0, 0]])
+        phi_flt, _ = cwdiffusion(mua, musp, Reff, [0.0, 0.0, 0.0], [[10.0, 0.0, 0.0]])
+        np.testing.assert_allclose(phi_int, phi_flt, rtol=1e-12)
+
+        flux_int = cwfluxdiffusion(mua, musp, Reff, [0, 0, 0], [[10, 0, 0]])
+        flux_flt = cwfluxdiffusion(mua, musp, Reff, [0.0, 0.0, 0.0], [[10.0, 0.0, 0.0]])
+        np.testing.assert_allclose(flux_int, flux_flt, rtol=1e-12)
+
+        # independent check: the CW fluence is the time integral of the TD solution
+        v = 299792458e3 / 1.37  # mm/s
+        t = np.linspace(1e-13, 5e-9, 200001)
+        phit = np.ravel(tddiffusion(mua, musp, v, Reff, [0, 0, 0], [[10, 0, 0]], t))
+        phi_td = np.sum((phit[1:] + phit[:-1]) * 0.5 * np.diff(t))
+        self.assertAlmostEqual(float(phi_flt.ravel()[0]) / phi_td, 1.0, delta=0.01)
+
     def test_mcxcreate(self):
         """Test mcxcreate benchmark creation"""
         from pmcx.utils import mcxcreate

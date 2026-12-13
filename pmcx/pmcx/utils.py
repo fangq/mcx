@@ -1201,9 +1201,10 @@ def cwdiffusion(mua, musp, Reff, srcpos, detpos):
     See Boas et al. (2002) and Haskell et al. (1994).
     """
 
-    # Convert inputs to numpy arrays
-    srcpos = np.array(srcpos)
-    detpos = np.array(detpos)
+    # Convert inputs to float arrays: the z column is shifted in place below, and an integer
+    # array (e.g. srcpos=[0, 0, 0]) would silently truncate z0 and zb (issue #285)
+    srcpos = np.array(srcpos, dtype=float)
+    detpos = np.array(detpos, dtype=float)
 
     # Calculate diffusion coefficient
     D = 1 / (3 * (mua + musp))
@@ -1264,9 +1265,10 @@ def cwfluxdiffusion(mua, musp, Reff, srcpos, detpos):
         Patterson, 1997).
     """
 
-    # Convert inputs to numpy arrays
-    srcpos = np.array(srcpos)
-    detpos = np.array(detpos)
+    # Convert inputs to float arrays: the z column is shifted in place below, and an integer
+    # array (e.g. srcpos=[0, 0, 0]) would silently truncate z0 and zb (issue #285)
+    srcpos = np.array(srcpos, dtype=float)
+    detpos = np.array(detpos, dtype=float)
 
     # Ensure arrays are 2D
     if srcpos.ndim == 1:
