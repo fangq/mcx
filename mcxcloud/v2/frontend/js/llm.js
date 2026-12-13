@@ -54,8 +54,8 @@ async function generate() {
   state.llmLog = '';
   log(`sending the prompt to ${choice ? choice.model : 'the model'}…`);
   // Self-hosted models are a few times slower than OpenAI's; say so rather than let a
-  // 40 s wait look like a hang.
-  log(choice?.backend === 'ollama' ? 'a self-hosted model can take 15–60 s.' : 'this usually takes 5–15 s.');
+  // 30 s wait look like a hang.
+  log(choice?.backend === 'ollama' ? 'a self-hosted model can take 10–30 s.' : 'this usually takes 5–15 s.');
 
   try {
     const { doc, elapsed, backend, model, filled, warnings, valid, errors } =
@@ -150,11 +150,11 @@ export async function initLlm(showTab) {
     }
   });
 
+  // The tab ships hidden in index.html and is revealed only once the API confirms it can
+  // serve it -- hiding it after the probe instead made it flash on every page load.
   const health = await llmHealth();
-  if (!health.enabled) {
-    document.querySelectorAll('[data-tab="llm"]').forEach((el) => el.setAttribute('hidden', ''));
-    return;
-  }
+  if (!health.enabled) return;
+  document.querySelectorAll('[data-tab="llm"]').forEach((el) => el.removeAttribute('hidden'));
   choices = health.choices;
   fillModels(choices, health.default, health.defaultModel);
   $('#llm-model').addEventListener('change', onModelChange);
