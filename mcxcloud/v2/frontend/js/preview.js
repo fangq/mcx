@@ -182,6 +182,9 @@ let fullVol = null, volIsLog = false, curFrame = 0, numFrames = 1;
 let dirty = true;
 let fpsDiv = null, frames = 0, fpsLast = 0;
 let lastThumbnail = null;
+/** Bumped by every drawPreview() call (live ESM binding), so app.js can tell whether the
+ *  scene was drawn since the input document last changed. */
+export let drawSerial = 0;
 let currentCmap = 'viridis';
 
 /** rebuild the colormap texture and apply it to the current volume */
@@ -621,6 +624,7 @@ function logscale(vol) {
 /** @param {object} cfg an MCX input (Shapes) or output (NIFTIData) document */
 export function drawPreview(cfg) {
   if (!scene) return;
+  drawSerial++;
   scene.clear();
   lastVolume = null;
   fullVol = null; volIsLog = false; curFrame = 0; numFrames = 1;
