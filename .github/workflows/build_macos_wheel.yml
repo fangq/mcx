@@ -52,6 +52,10 @@ jobs:
   upload_macos_wheels:
     needs: build_macos_wheels
     runs-on: ubuntu-latest
+    environment: pypi  # PyPI Trusted Publishing (OIDC): the publisher names this workflow and environment
+    permissions:
+      id-token: write
+      contents: read
     if: ${{ github.repository_owner == 'fangq' && github.actor == 'fangq' && needs.build_macos_wheels.outputs.perform_pypi_upload == 1 && github.event_name != 'pull_request'}}
     steps:
       - name: Download Wheels from Build Job
@@ -63,7 +67,6 @@ jobs:
       - name: Upload packages to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
           verify_metadata: false
           verbose: true
           skip_existing: true

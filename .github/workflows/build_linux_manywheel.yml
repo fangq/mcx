@@ -14,6 +14,10 @@ jobs:
   build_linux_wheels:
     name: Build manylinux2014 Wheels
     runs-on: ubuntu-latest
+    environment: pypi  # PyPI Trusted Publishing (OIDC): the publisher names this workflow and environment
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@v3
@@ -45,7 +49,6 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         if: ${{ github.repository_owner == 'fangq' && github.actor == 'fangq' && steps.perform_pypi_upload_check.outputs.perform_pypi_upload == 1  && github.event_name != 'pull_request'}}
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
           verify_metadata: false
           verbose: true
           skip_existing: true
