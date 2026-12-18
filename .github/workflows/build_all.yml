@@ -539,12 +539,29 @@ jobs:
           rm -rf mcxlab
       - name: Display structure of downloaded files
         run: ls -R packages
+      # Upload with an SFTP-only account bound to the upload folder (no shell, so no
+      # mkdir over ssh); logs in with MCX_SERVER_SSH_KEY if set, else MCX_SERVER_PASSWORD.
+      # The host key is pinned: MCX_SERVER_KNOWN_HOSTS = ssh-keyscan output for the server
       - name: Copy package to server
         if: ${{ github.repository_owner == 'fangq' && github.actor == 'fangq' && github.event_name != 'pull_request'}}
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
-        with:
-          server: ${{ secrets.MCX_SERVER }}
-          username: ${{ secrets.MCX_SERVER_USER }}
-          ssh_private_key: ${{ secrets.MCX_SERVER_SSH_KEY }}
-          local_path: "packages/*"
-          remote_path: ${{ secrets.MCX_CI_PATH }}
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.MCX_SERVER_SSH_KEY }}
+          SSHPASS: ${{ secrets.MCX_SERVER_PASSWORD }}
+          KNOWN_HOSTS: ${{ secrets.MCX_SERVER_KNOWN_HOSTS }}
+          SERVER: ${{ secrets.MCX_SERVER }}
+          SERVER_USER: ${{ secrets.MCX_SERVER_USER }}
+          REMOTE_PATH: ${{ secrets.MCX_CI_PATH }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          opts=(-b - -o StrictHostKeyChecking=yes)
+          if [ -n "$SSH_KEY" ]; then
+            printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+            sftp=(sftp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes "${opts[@]}")
+          else
+            command -v sshpass >/dev/null || sudo apt-get install -y -qq sshpass
+            sftp=(sshpass -e sftp -o BatchMode=no -o PubkeyAuthentication=no "${opts[@]}")
+          fi
+          printf 'put packages/* %s/\n' "$REMOTE_PATH" | "${sftp[@]}" "$SERVER_USER@$SERVER"
+          rm -f ~/.ssh/id_deploy
