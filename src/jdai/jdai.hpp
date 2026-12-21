@@ -12487,9 +12487,15 @@ const std::size_t kNewStack = std::size_t(8) << 20;         // the stack on_new_
 std::uintptr_t stack_floor() {
     std::uintptr_t lo = 0;
 #if defined(_WIN32)
-    ULONG_PTR l = 0, h = 0;
-    ::GetCurrentThreadStackLimits(&l, &h);
-    lo = static_cast<std::uintptr_t>(l);
+    // the base of the region the stack was reserved in, what GetCurrentThreadStackLimits gives as its low end;
+    // that call is declared only for _WIN32_WINNT >= 0x0602, and MinGW's default is lower
+    MEMORY_BASIC_INFORMATION mbi;
+    volatile char here = 0;
+
+    if (::VirtualQuery(const_cast<char*>(&here), &mbi, sizeof(mbi)) == sizeof(mbi)) {
+        lo = reinterpret_cast<std::uintptr_t>(mbi.AllocationBase);
+    }
+
 #elif defined(__APPLE__)
     const std::uintptr_t top = reinterpret_cast<std::uintptr_t>(::pthread_get_stackaddr_np(::pthread_self()));
     lo = top - ::pthread_get_stacksize_np(::pthread_self());
