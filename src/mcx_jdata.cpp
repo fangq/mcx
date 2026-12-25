@@ -339,7 +339,8 @@ int mcx_jdecode(const jdata* obj, void** vol, int* ndim, uint* dims, int maxdim,
             }
         }
 
-        if (vdata->is_array()) {
+        /* compressed in chunks (_ArrayChunks_): a list of payloads, which jdai checks and joins */
+        if (vdata->is_array() && !ztype) {
             islist = true;
 
             if (vdata->size() > 0 && !(*vdata)[0].is_number() && !(*vdata)[0].is_bool()) {
@@ -349,7 +350,7 @@ int mcx_jdecode(const jdata* obj, void** vol, int* ndim, uint* dims, int maxdim,
             if (vdata->size() > elemnum) {
                 MCX_ERROR(-1, "the JData array holds more values than its _ArraySize_ says");
             }
-        } else if (!vdata->is_string() && !vdata->is_ndarray()) {
+        } else if (!vdata->is_string() && !vdata->is_ndarray() && !vdata->is_array()) {
             MCX_ERROR(-1, "JData array constructs are not supported");
         }
 
